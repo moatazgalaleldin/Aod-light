@@ -2,8 +2,8 @@ package com.binaryunit.aodled.notify
 
 import com.binaryunit.aodled.config.LightOff
 
-/** [colour] is the resolved app colour, never black. */
-data class NotifInfo(val key: String, val postTime: Long, val whenMillis: Long, val colour: Int)
+/** [colour] is the resolved app colour, never black, or the one picked by hand for the app ([chosen]). */
+data class NotifInfo(val key: String, val postTime: Long, val whenMillis: Long, val colour: Int, val chosen: Boolean = false)
 
 /**
  * Pending qualifying notifications. Each key carries an alertAt: when it was first posted, or reposted
@@ -48,7 +48,10 @@ class PendingTracker {
         return shown() != before
     }
 
-    private fun shown() = LightOff.entries.map { current(it)?.colour }
+    // With the time of the alert: a new message in the same colour has to bring back a light that has gone dark
+    private fun shown() = LightOff.entries.map { mode ->
+        lit(mode).maxByOrNull { it.alertAt }?.let { Triple(it.info.colour, it.info.chosen, it.alertAt) }
+    }
 
     private fun entryFor(n: NotifInfo, previous: Entry?): Entry =
         if (previous == null || previous.info.whenMillis != n.whenMillis) Entry(n, n.postTime)

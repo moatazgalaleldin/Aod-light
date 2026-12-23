@@ -3,7 +3,6 @@ package com.binaryunit.aodled
 import com.binaryunit.aodled.config.Animation
 import com.binaryunit.aodled.config.LightConfig
 import com.binaryunit.aodled.config.PULSE_PERIODS
-import com.binaryunit.aodled.config.Pulse
 import com.binaryunit.aodled.config.flashesFast
 import com.binaryunit.aodled.config.Style
 import com.binaryunit.aodled.render.PULSE_DARK_MS
@@ -13,8 +12,11 @@ import com.binaryunit.aodled.render.ROTATE_PERIOD_MS
 import com.binaryunit.aodled.render.FRAME_MS
 import com.binaryunit.aodled.render.animFrame
 import com.binaryunit.aodled.render.animPhase
-import com.binaryunit.aodled.render.ANIMATE_MS
-import com.binaryunit.aodled.render.animationLeft
+import com.binaryunit.aodled.config.Pulse
+import com.binaryunit.aodled.render.FADE_OUT_MS
+import com.binaryunit.aodled.render.fadeOut
+import com.binaryunit.aodled.render.lightFrameDelay
+import com.binaryunit.aodled.render.timeLeft
 import com.binaryunit.aodled.render.effectiveAnimation
 import com.binaryunit.aodled.render.framesPer
 import com.binaryunit.aodled.render.glowAlpha
@@ -197,10 +199,31 @@ class AnimationTest {
         for (t in 0L until 1500L) assertTrue(animPhase(t, 1500) in t - FRAME_MS + 1..t)
     }
 
-    @Test fun `animation runs for its limit, then holds still`() {
-        assertEquals(ANIMATE_MS, animationLeft(5_000, 5_000))
-        assertEquals(1L, animationLeft(5_000, 5_000 + ANIMATE_MS - 1))
-        assertEquals(0L, animationLeft(5_000, 5_000 + ANIMATE_MS))
-        assertEquals(0L, animationLeft(5_000, 10_000_000))
+    @Test fun `the light has its set time, then none`() {
+        assertEquals(10_000L, timeLeft(5_000, 5_000, 10_000))
+        assertEquals(1L, timeLeft(5_000, 14_999, 10_000))
+        assertEquals(0L, timeLeft(5_000, 15_000, 10_000))
+        assertEquals(0L, timeLeft(5_000, 10_000_000, 10_000))
+    }
+
+    @Test fun `the light dims to black at its end`() {
+        assertEquals(1f, fadeOut(0, null), 0f)
+        assertEquals(1f, fadeOut(10_000 - FADE_OUT_MS, 10_000), 0f)
+        assertEquals(0.5f, fadeOut(10_000 - FADE_OUT_MS / 2, 10_000), 0.01f)
+        assertEquals(0f, fadeOut(10_000, 10_000), 0f)
+        assertEquals(0f, fadeOut(99_000, 10_000), 0f)
+    }
+
+    @Test fun `every animation reaches its end without overshooting by more than a frame`() {
+        for (a in Animation.entries) for (limit in com.binaryunit.aodled.config.SHOW_TIMES) for (pause in listOf(0L, 10_000L)) {
+            var t = 0L
+            var fading = 0
+            while (timeLeft(0, t, limit) > 0) {
+                if (limit - t < FADE_OUT_MS) fading++
+                t += lightFrameDelay(a, t, timeLeft(0, t, limit), Pulse(pauseMs = pause))
+            }
+            org.junit.Assert.assertTrue("$a $limit $t", t < limit + 40)
+            org.junit.Assert.assertTrue("$a fades in $fading frames", fading >= 15)
+        }
     }
 }

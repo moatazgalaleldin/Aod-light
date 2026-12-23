@@ -36,6 +36,22 @@
         android:textColor="?attr/colorError"
         android:visibility="invisible" />
 
+    <!-- Only when picking a colour for an app -->
+    <HorizontalScrollView
+        android:id="@+id/presets_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/presets"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:singleLine="true" />
+    </HorizontalScrollView>
+
     <TextView
         style="@style/AODLed.SettingLabel"
         android:layout_marginStart="0dp"

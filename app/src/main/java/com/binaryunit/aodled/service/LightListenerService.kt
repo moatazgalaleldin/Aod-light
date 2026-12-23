@@ -20,7 +20,7 @@ class LightListenerService : NotificationListenerService() {
     private val onPrefsChanged: () -> Unit = {
         val now = prefs.load()
         val changed = now.respectDnd != cfg.respectDnd || now.filterMode != cfg.filterMode ||
-            now.allowList != cfg.allowList || now.ignoreList != cfg.ignoreList
+            now.allowList != cfg.allowList || now.ignoreList != cfg.ignoreList || now.appColours != cfg.appColours
         cfg = now
         if (changed && rebuild(currentRanking)) AppState.changed()
     }
@@ -79,6 +79,7 @@ class LightListenerService : NotificationListenerService() {
         val dndBlocked = ranked && !ranking.matchesInterruptionFilter()
         if (!qualifies(n.flags, importance, suspended, dndBlocked, cfg.respectDnd, sbn.packageName, n.channelId ?: "", packageName)) return null
         if (sbn.packageName != packageName && !passesFilter(sbn.packageName, cfg)) return null
-        return NotifInfo(sbn.key, sbn.postTime, n.`when`, colours.colourFor(sbn))
+        val chosen = cfg.appColours[sbn.packageName]
+        return NotifInfo(sbn.key, sbn.postTime, n.`when`, chosen ?: colours.colourFor(sbn), chosen != null)
     }
 }

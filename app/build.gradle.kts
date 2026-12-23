@@ -27,9 +27,9 @@ android {
         applicationId = "personal.aodlight"
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
+        versionCode = 2
         // F-Droid's update bot reads it from this file as text
-        versionName = "1.0"
+        versionName = "1.1"
     }
 
     signingConfigs {

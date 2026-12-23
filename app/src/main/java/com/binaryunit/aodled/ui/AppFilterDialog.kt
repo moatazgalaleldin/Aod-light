@@ -13,7 +13,7 @@ import com.binaryunit.aodled.R
 import com.binaryunit.aodled.config.FilterMode
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-private class App(val pkg: String, val label: String)
+internal class App(val pkg: String, val label: String)
 
 /**
  * [mode]'s list with [checked] ticked. Done hands the ticked packages to [onDone], and Delete list an empty set; Cancel changes nothing.
@@ -60,7 +60,7 @@ private fun Activity.launcherApps(): List<ResolveInfo> {
 }
 
 /** Launcher apps plus any already [listed], sorted by name. Nothing is recorded about which apps notify. */
-private fun Activity.filterApps(listed: Set<String>): List<App> {
+internal fun Activity.filterApps(listed: Set<String>): List<App> {
     val labels = launcherApps().associate {
         it.activityInfo.packageName to it.activityInfo.applicationInfo.loadLabel(packageManager).toString()
     }

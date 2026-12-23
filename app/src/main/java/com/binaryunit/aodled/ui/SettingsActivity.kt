@@ -30,20 +30,15 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.view.updatePadding
-import androidx.core.widget.doAfterTextChanged
 import com.binaryunit.aodled.R
 import com.binaryunit.aodled.colour.Palette
-import com.binaryunit.aodled.colour.hexOf
-import com.binaryunit.aodled.colour.hueSaturationBrightness
-import com.binaryunit.aodled.colour.parseHex
-import com.binaryunit.aodled.colour.pickedColour
-import com.binaryunit.aodled.colour.visibleOnBlack
 import com.binaryunit.aodled.config.Animation
 import com.binaryunit.aodled.config.ColourMode
 import com.binaryunit.aodled.config.FilterMode
 import com.binaryunit.aodled.config.LightConfig
 import com.binaryunit.aodled.config.LightOff
 import com.binaryunit.aodled.config.Prefs
+import com.binaryunit.aodled.config.SHOW_TIMES
 import com.binaryunit.aodled.config.Style
 import com.binaryunit.aodled.config.withFilterList
 import com.binaryunit.aodled.platform.OneUi
@@ -59,6 +54,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
 import com.google.android.material.snackbar.Snackbar
+import kotlin.math.abs
 
 internal const val DISABLED_ALPHA = 0.38f // Material's opacity for disabled content
 private const val STATUS_OPEN = "status_open"
@@ -77,6 +73,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var palette: ChipGroup
     private lateinit var customChip: Chip
     private lateinit var styleMenu: StyleMenu
+    private lateinit var showFor: Slider
+    private lateinit var showForLabel: TextView
+    private lateinit var appColours: Button
     private var cutout: Path? = null
     // Status card folded open: decided at the first build of a fresh start, then the user's
     private var statusOpen: Boolean? = null
@@ -154,6 +153,13 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         buildPalette()
+        showForLabel = findViewById(R.id.show_for_label)
+        showFor = findViewById(R.id.show_for)
+        showFor.valueTo = SHOW_TIMES.lastIndex.toFloat()
+        showFor.setLabelFormatter { duration(SHOW_TIMES[it.toInt()]) }
+        showFor.addOnChangeListener { _, value, _ -> if (!binding) save(cfg.copy(showMs = SHOW_TIMES[value.toInt()])) }
+        appColours = findViewById(R.id.app_colours)
+        appColours.setOnClickListener { showAppColours(cfg.appColours) { save(cfg.copy(appColours = it)) } }
 
         findViewById<View>(R.id.adjust).setOnClickListener { startActivity(Intent(this, EditorActivity::class.java)) }
         findViewById<View>(R.id.test).setOnClickListener {
@@ -259,7 +265,7 @@ class SettingsActivity : AppCompatActivity() {
             isCheckable = true
             chipIcon = getDrawable(R.drawable.ic_ring)
             isChipIconVisible = true
-            setOnClickListener { showColourPicker() }
+            setOnClickListener { pickFixedColour() }
         }
         palette.addView(customChip)
         palette.setOnCheckedStateChangeListener { group, checkedIds ->
@@ -269,59 +275,10 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun showColourPicker() {
-        val view = layoutInflater.inflate(R.layout.dialog_colour, null)
-        val preview = view.findViewById<ImageView>(R.id.preview)
-        val warning = view.findViewById<View>(R.id.contrast_warning)
-        val hue = view.findViewById<Slider>(R.id.hue)
-        val saturation = view.findViewById<Slider>(R.id.saturation)
-        val brightness = view.findViewById<Slider>(R.id.brightness)
-        val hex = view.findViewById<EditText>(R.id.hex)
-        // The colour that OK saves: from the sliders, or exactly as typed in the hex field
-        var colour = cfg.fixedColour
-        // Sliders and hex field follow each other; syncing stops each from echoing back into the other
-        var syncing = false
-        fun show() {
-            preview.imageTintList = ColorStateList.valueOf(colour)
-            warning.visibility = if (visibleOnBlack(colour)) View.INVISIBLE else View.VISIBLE
-        }
-        fun setSliders() {
-            val (h, s, v) = hueSaturationBrightness(colour)
-            syncing = true
-            hue.value = h
-            saturation.value = s
-            brightness.value = v
-            syncing = false
-        }
-        fun setHex() {
-            syncing = true
-            hex.setText(hexOf(colour))
-            syncing = false
-        }
-        setSliders()
-        setHex()
-        show()
-        val fromSliders = Slider.OnChangeListener { _, _, _ ->
-            if (syncing) return@OnChangeListener
-            colour = pickedColour(hue.value, saturation.value, brightness.value)
-            setHex()
-            show()
-        }
-        listOf(hue, saturation, brightness).forEach { it.addOnChangeListener(fromSliders) }
-        hex.doAfterTextChanged { text ->
-            if (syncing) return@doAfterTextChanged
-            colour = parseHex(text.toString()) ?: return@doAfterTextChanged
-            setSliders()
-            show()
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.colour_custom_title)
-            .setView(view)
-            .setPositiveButton(android.R.string.ok) { _, _ -> save(cfg.copy(fixedColour = colour)) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .setOnDismissListener { syncControls() } // a cancelled pick leaves the previous chip checked
-            .show()
-    }
+    private fun pickFixedColour() = showColourPicker(
+        getString(R.string.colour_custom_title), cfg.fixedColour,
+        onDismiss = { syncControls() }, // a cancelled pick leaves the previous chip checked
+    ) { save(cfg.copy(fixedColour = it)) }
 
     private fun save(c: LightConfig) {
         cfg = c
@@ -347,6 +304,10 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<MaterialButtonToggleGroup>(R.id.light_off_group).check(lightOffs.getValue(cfg.lightOff))
         findViewById<MaterialButtonToggleGroup>(R.id.dnd_group).check(dndModes.getValue(cfg.respectDnd))
         batteryIconSwitch.isChecked = cfg.batteryIcon
+        showFor.value = SHOW_TIMES.indices.minBy { abs(SHOW_TIMES[it] - cfg.showMs) }.toFloat()
+        showForLabel.text = getString(R.string.setting_show_for, duration(cfg.showMs))
+        appColours.text = if (cfg.appColours.isEmpty()) getString(R.string.app_colours)
+            else getString(R.string.app_colours_count, cfg.appColours.size)
         keepSystemAodSwitch.isChecked = cfg.keepSystemAod
         findViewById<MaterialButtonToggleGroup>(R.id.filter_group).check(filterModes.getValue(cfg.filterMode))
         palette.visibility = if (cfg.colourMode == ColourMode.FIXED) View.VISIBLE else View.GONE

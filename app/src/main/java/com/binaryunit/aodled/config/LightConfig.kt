@@ -16,6 +16,9 @@ data class CutoutPlacement(val cx: Float, val cy: Float, val scale: Float)
 val PULSE_PERIODS = listOf(100L, 200L, 300L, 500L, 1000L, 2000L, 3000L, 4000L, 5000L, 6000L, 7000L, 8000L)
 val PULSE_PAUSES = listOf(0L, 3_000L, 5_000L, 10_000L)
 
+/** The "Show light for" slider's steps. */
+val SHOW_TIMES = listOf(5_000L, 10_000L, 15_000L, 20_000L, 30_000L, 45_000L, 60_000L, 120_000L, 180_000L, 300_000L, 600_000L)
+
 /** One blink lasts [periodMs]; with a pause, [blinks] of them make a burst and the light stays dark for [pauseMs]. */
 data class Pulse(val periodMs: Long = 4000L, val blinks: Int = 3, val pauseMs: Long = 0L)
 
@@ -29,8 +32,12 @@ data class LightConfig(
     val style: Style = Style.RING,
     val animation: Animation = Animation.MOTION,
     val pulse: Pulse = Pulse(),
+    /** How long the light shows after a notification or a lock, moving or still; then the screen is dark. */
+    val showMs: Long = 30_000L,
     val colourMode: ColourMode = ColourMode.APP,
     val fixedColour: Int = 0xFFFFFFFF.toInt(),
+    /** Colours picked by hand, by package name; they win over both colour modes. */
+    val appColours: Map<String, Int> = emptyMap(),
     val lightOff: LightOff = LightOff.ON_UNLOCK,
     val ring: RingPlacement? = null,
     // Ripple and Radar keep their own circle, so placing one never moves the others

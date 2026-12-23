@@ -80,9 +80,9 @@ class PendingTrackerTest {
         assertFalse(t.posted(n("a", 2, 1, red)))
     }
 
-    @Test fun `newer notification in the same colour changes nothing`() {
+    @Test fun `newer notification in the same colour starts the light again`() {
         t.posted(n("a", 1, 1, red))
-        assertFalse(t.posted(n("b", 2, 2, red)))
+        assertTrue(t.posted(n("b", 2, 2, red)))
     }
 
     @Test fun `newer notification in another colour changes the light`() {
@@ -108,5 +108,17 @@ class PendingTrackerTest {
     @Test fun `reset that drops the shown notification changes the light`() {
         t.posted(n("a", 1, 1, red))
         assertTrue(t.reset(emptyList()))
+    }
+
+    @Test fun `a new message in the same colour changes the light, a silent repost doesn't`() {
+        t.posted(n("a", 1, 1, red))
+        assertTrue(t.posted(n("a", 5, 5, red)))
+        assertFalse(t.posted(n("a", 9, 5, red)))
+    }
+
+    @Test fun `an older notification leaves the light alone`() {
+        t.posted(n("a", 5, 5, red))
+        assertFalse(t.posted(n("b", 2, 2, red)))
+        assertFalse(t.removed("b"))
     }
 }

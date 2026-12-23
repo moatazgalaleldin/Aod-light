@@ -30,7 +30,7 @@
     <string name="anim_off">Off</string>
     <string name="anim_pulse">Pulse</string>
     <string name="anim_motion">Motion</string>
-    <string name="pulse_hint">With a pause, it blinks in bursts. After 30 seconds the light stops blinking and holds still to save battery. A new notification or locking the phone starts it again.</string>
+    <string name="pulse_hint">With a pause, it blinks in bursts, for as long as Show light for is set. A new notification or locking the phone starts it again.</string>
     <string name="pulse_speed">Blink length: %s</string>
     <string name="pulse_blinks">Blinks per burst: %d</string>
     <string name="pulse_pause">Pause between bursts: %s</string>
@@ -66,6 +66,12 @@
     <string name="dnd_respect">Respect</string>
     <string name="dnd_ignore">Ignore</string>
     <string name="adjust">Adjust position &amp; size</string>
+    <string name="setting_show_for">Show light for: %s</string>
+    <string name="show_for_description">Show light for</string>
+    <string name="app_colours">Colour per app</string>
+    <string name="app_colours_count">Colour per app (%d)</string>
+    <string name="app_colours_search">Search apps</string>
+    <string name="app_colour_automatic">Automatic</string>
     <string name="colour_custom">Custom</string>
     <string name="colour_custom_title">Custom colour</string>
     <string name="colour_hue">Hue</string>
@@ -92,7 +98,7 @@
     <string name="option_description">%1$s: %2$s</string>
     <string name="help_status">AOD Light needs all of these turned on to work. Tap any that\'s off to fix it.</string>
     <string name="help_filter"><b>All:</b> every app turns the light on. Silent and ongoing notifications, like music, downloads or navigation, never do.\n\n<b>Allow list:</b> only the apps you check turn it on. New apps stay off until you check them.\n\n<b>Ignore list:</b> every app turns it on except the ones you check.\n\nThe test notification always turns the light on.</string>
-    <string name="help_light_off"><b>When dismissed:</b> the light stays on until you clear the notification.\n\n<b>On unlock:</b> the light goes off as soon as you unlock the phone, even if the notification is still there. It comes back with the next new notification.</string>
+    <string name="help_light_off">The light goes dark by itself after the time set in Show light for. This is what stops it from showing again when you lock the phone:\n\n<b>When dismissed:</b> clearing the notification.\n\n<b>On unlock:</b> unlocking the phone, even if the notification is still there. The next new notification shows it again.</string>
     <string name="help_respect_dnd"><b>Respect:</b> only notifications that Do Not Disturb lets through turn the light on.\n\n<b>Ignore:</b> the light also comes on for notifications Do Not Disturb silences.\n\nThe test notification always turns it on.</string>
     <string name="status_listener">Notification access</string>
     <string name="status_accessibility">Accessibility service</string>

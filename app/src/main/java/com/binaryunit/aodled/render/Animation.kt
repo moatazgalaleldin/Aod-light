@@ -87,11 +87,22 @@ fun glowRadius(thickness: Float, aod: Boolean = false): Float =
 
 fun glowAlpha(aod: Boolean): Float = if (aod) AOD_GLOW_ALPHA else GLOW_ALPHA
 
-/**
- * How long the light and the battery icon move before they hold still. Moving takes a frame every [FRAME_MS] and keeps
- * the CPU awake; a still light is drawn once and lets the phone sleep.
- */
-const val ANIMATE_MS = 30_000L
+/** The light dims to black over the last part of its time instead of cutting out. */
+const val FADE_OUT_MS = 600L
 
-/** What is left of [ANIMATE_MS] at [nowMs] for something that started moving at [startMs]; 0 once it holds still. */
-fun animationLeft(startMs: Long, nowMs: Long): Long = (ANIMATE_MS - (nowMs - startMs)).coerceIn(0L, ANIMATE_MS)
+/** What is left of [limitMs] at [nowMs] for something that started at [startMs]; 0 once its time is over. */
+fun timeLeft(startMs: Long, nowMs: Long, limitMs: Long): Long = (limitMs - (nowMs - startMs)).coerceIn(0L, limitMs)
+
+/** 1 until the last [FADE_OUT_MS] before [endMs], then down to 0; always 1 without an end. */
+fun fadeOut(tMs: Long, endMs: Long?): Float =
+    if (endMs == null) 1f else ((endMs - tMs) / FADE_OUT_MS.toFloat()).coerceIn(0f, 1f)
+
+/** Wait before the next frame of a light with [leftMs] to go: a still one needs none until it fades out. */
+fun lightFrameDelay(anim: Animation, sinceStartMs: Long, leftMs: Long, p: Pulse): Long {
+    val untilFade = maxOf(leftMs - FADE_OUT_MS, FRAME_MS)
+    return when (anim) {
+        Animation.OFF -> untilFade
+        Animation.PULSE -> minOf(pulseFrameDelay(sinceStartMs, p), untilFade)
+        Animation.MOTION -> FRAME_MS
+    }
+}

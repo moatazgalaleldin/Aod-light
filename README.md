@@ -6,7 +6,8 @@ Modified in December 2026 from [AODLed](https://github.com/7Ds7/AODLed) 0.6 by B
 
 ## Changes from AODLed 0.6
 
-- Animations stop after 30 seconds and the light holds still, so the phone can sleep.
+- The light shows for a set time (5 seconds to 10 minutes), then goes dark, so the phone can sleep.
+- A colour can be picked by hand for each app.
 - Android withholds silent and ongoing notifications from the app.
 - No record of which apps send notifications; the other profiles list is gone.
 - Backup and device transfer are off.

@@ -18,7 +18,6 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import com.binaryunit.aodled.colour.displayColour
-import com.binaryunit.aodled.config.Animation
 import com.binaryunit.aodled.config.BurnIn
 import com.binaryunit.aodled.config.Charge
 import com.binaryunit.aodled.config.LightConfig
@@ -35,7 +34,7 @@ import com.binaryunit.aodled.platform.OneUi
 import com.binaryunit.aodled.render.FRAME_MS
 import com.binaryunit.aodled.render.LightState
 import com.binaryunit.aodled.render.LightView
-import com.binaryunit.aodled.render.animationLeft
+import com.binaryunit.aodled.render.timeLeft
 import com.binaryunit.aodled.render.box
 import com.binaryunit.aodled.render.contourHalfSize
 import com.binaryunit.aodled.render.cornerRadius
@@ -43,7 +42,7 @@ import com.binaryunit.aodled.render.cutoutPath
 import com.binaryunit.aodled.render.effectiveAnimation
 import com.binaryunit.aodled.render.lineThickness
 import com.binaryunit.aodled.render.pulseFor
-import com.binaryunit.aodled.render.pulseFrameDelay
+import com.binaryunit.aodled.render.lightFrameDelay
 import com.binaryunit.aodled.render.screenGeometry
 import kotlin.random.Random
 
@@ -131,23 +130,19 @@ class OverlayService : AccessibilityService() {
         override fun draw(offset: Offset): Light = this@OverlayService.draw(offset)
 
         override fun frame(): Long {
-            val lightLeft = animationLeft(pulseStart, SystemClock.uptimeMillis())
-            if (!keepingStill && lightLeft == 0L && !batteryAnimates()) return SETTLED
+            val now = SystemClock.uptimeMillis()
+            val left = timeLeft(pulseStart, now, cfg.showMs)
+            if (!keepingStill && left == 0L && !batteryAnimates()) return SETTLED
             val alive = keepAlive()
             // Kept alive, both locks hold until the next redraw
             wake.poke(if (alive) OneUi.KEEP_ALIVE_MS + 100 else 100)
             view?.invalidate()
             if (keepingStill) return OneUi.KEEP_ALIVE_MS
-            // Own timing: a pulse pause mustn't stretch these frames, which keep the CPU up anyway
             if (batteryAnimates()) return FRAME_MS
-            if (effectiveAnimation(cfg.style, cfg.animation) != Animation.PULSE) return FRAME_MS
-            if (alive) return minOf(pulseFrameDelay(SystemClock.uptimeMillis() - pulseStart, pulseFor(cfg)), OneUi.KEEP_ALIVE_MS)
-            // In a pause nothing is drawn, but the CPU is held awake for it: unplugged, the Pixel 10a sleeps and this
-            // uptime timer with it, so the next burst never came (2026-11-04). The saving is the drawing, not the CPU.
-            // To let the CPU sleep too, wake for the next burst with an exact alarm instead (USE_EXACT_ALARM is granted
-            // at install, but doze may limit how often alarms fire, which short pauses would hit).
-            // Never past the end of the animation, so the CPU is held for ANIMATE_MS at most
-            val delay = minOf(pulseFrameDelay(SystemClock.uptimeMillis() - pulseStart, pulseFor(cfg)), maxOf(lightLeft, FRAME_MS))
+            val delay = lightFrameDelay(effectiveAnimation(cfg.style, cfg.animation), now - pulseStart, left, pulseFor(cfg))
+            if (alive) return minOf(delay, OneUi.KEEP_ALIVE_MS)
+            // Between frames nothing is drawn, but in deep sleep this uptime timer would stand still and the light
+            // never go dark, so the CPU is held; for cfg.showMs at most
             if (delay > FRAME_MS) wake.holdCpu(delay + 1000)
             return delay
         }
@@ -260,18 +255,19 @@ class OverlayService : AccessibilityService() {
             wake.releaseCpu() // a pulse pause may be holding it
             return Light.OFF
         }
-        val colour = AppState.tracker.current(cfg.lightOff)?.let { displayColour(it.colour, cfg) }
         val alert = AppState.tracker.latestAlert(cfg.lightOff)
-        if (alert != lastAlert) {
-            lastAlert = alert
-            pulseStart = SystemClock.uptimeMillis()
-        }
+        // Only a newer alert starts the light again: clearing the newest one mustn't bring back an older one's
+        if (alert != null && alert > (lastAlert ?: Long.MIN_VALUE)) pulseStart = SystemClock.uptimeMillis()
+        lastAlert = alert
+        val colour = AppState.tracker.current(cfg.lightOff)
+            ?.takeIf { timeLeft(pulseStart, SystemClock.uptimeMillis(), cfg.showMs) > 0 }
+            ?.let { displayColour(it.colour, cfg, it.chosen) }
         val state = state(offset, colour)
         wake.poke()
         v.state = state
         val light = lightFor(
-            colour, effectiveAnimation(cfg.style, cfg.animation) != Animation.OFF && !state.settled,
-            state.battery != null, state.batteryAnimates,
+            // A still light runs the frame loop too, for one last frame when its time is over
+            colour, animated = true, battery = state.battery != null, batteryAnimated = state.batteryAnimates,
         )
         // A still light gets the frame loop at the keep-alive pace
         keepingStill = light == Light.STILL && keepAlive()
@@ -279,7 +275,7 @@ class OverlayService : AccessibilityService() {
     }
 
     private fun batteryAnimates() = cfg.batteryIcon && charge?.full == false &&
-        animationLeft(batteryStart, SystemClock.uptimeMillis()) > 0
+        timeLeft(batteryStart, SystemClock.uptimeMillis(), cfg.showMs) > 0
 
     private fun keepAlive() = OneUi.needsKeepAlive(
         this, charge == null, lastDisplayState == Display.STATE_DOZE || lastDisplayState == Display.STATE_DOZE_SUSPEND,
@@ -306,7 +302,7 @@ class OverlayService : AccessibilityService() {
             charge = charge,
             batteryStart = batteryStart,
             batteryAnimates = batteryAnimates(),
-            settled = animationLeft(pulseStart, SystemClock.uptimeMillis()) == 0L,
+            lightEnd = pulseStart + cfg.showMs,
         )
     }
 }

@@ -51,8 +51,8 @@ data class LightState(
     val batteryStart: Long = 0L,
     /** False in the editor: the fill stands at the level. */
     val batteryAnimates: Boolean = false,
-    /** The animation is over: every style is drawn still, Ripple and Radar as their first ring. */
-    val settled: Boolean = false,
+    /** Uptime at which the light has faded out; null in the editor, where it stays. */
+    val lightEnd: Long? = null,
 )
 
 /** Width of the lit line, which sets the burn-in shift. Without a cutout path, Cutout is drawn as the ring. */
@@ -113,9 +113,11 @@ class LightRenderer {
 
     fun draw(canvas: Canvas, s: LightState, tMs: Long) {
         s.battery?.let { drawBattery(canvas, it, s, tMs) }
-        val colour = s.colour ?: return
+        val fade = fadeOut(tMs, s.lightEnd)
+        if (fade == 0f) return
+        val colour = withAlpha(s.colour ?: return, fade)
         aod = s.aod
-        val anim = if (s.settled) Animation.OFF else effectiveAnimation(s.cfg.style, s.cfg.animation)
+        val anim = effectiveAnimation(s.cfg.style, s.cfg.animation)
         val alpha = if (anim == Animation.PULSE) pulseAlpha(maxOf(0L, tMs - s.pulseStart), s.pulse) else 1f
         when (s.cfg.style) {
             Style.RING -> drawRing(canvas, s, colour, alpha, anim, tMs)
@@ -127,8 +129,8 @@ class LightRenderer {
                 if (placement == null || source == null) drawRing(canvas, s, colour, alpha, anim, tMs)
                 else drawCutout(canvas, s, placement, source, colour, alpha, anim, tMs)
             }
-            Style.RIPPLE -> if (s.settled) drawRing(canvas, s, colour, alpha, anim, tMs) else drawRipple(canvas, s, colour, tMs)
-            Style.RADAR -> if (s.settled) drawRing(canvas, s, colour, alpha, anim, tMs) else drawRadar(canvas, s, colour, tMs)
+            Style.RIPPLE -> drawRipple(canvas, s, colour, tMs)
+            Style.RADAR -> drawRadar(canvas, s, colour, tMs)
         }
     }
 

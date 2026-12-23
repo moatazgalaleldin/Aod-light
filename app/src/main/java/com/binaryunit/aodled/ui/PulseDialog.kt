@@ -60,7 +60,7 @@ fun Activity.showPulse(current: Pulse, onDone: (Pulse) -> Unit) {
         .getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener { set(Pulse()) }
 }
 
-private fun Activity.duration(ms: Long): String = when {
+internal fun Activity.duration(ms: Long): String = when {
     ms >= 60_000 -> getString(R.string.pulse_minutes, ms / 60_000)
     ms % 1000 == 0L -> getString(R.string.pulse_seconds, (ms / 1000).toString())
     else -> getString(R.string.pulse_seconds, (ms / 1000.0).toString())

@@ -2,6 +2,8 @@ package com.binaryunit.aodled.config
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.binaryunit.aodled.colour.decodeAppColours
+import com.binaryunit.aodled.colour.encodeAppColours
 
 class Prefs(context: Context) {
     private val prefs = context.getSharedPreferences("aodled", Context.MODE_PRIVATE)
@@ -20,8 +22,10 @@ class Prefs(context: Context) {
                 prefs.getInt(KEY_PULSE_BLINKS, d.pulse.blinks).coerceIn(1, 10),
                 prefs.getLong(KEY_PULSE_PAUSE, d.pulse.pauseMs).coerceAtLeast(0),
             ),
+            showMs = prefs.getLong(KEY_SHOW_MS, d.showMs).coerceIn(SHOW_TIMES.first(), SHOW_TIMES.last()),
             colourMode = enumOr(KEY_COLOUR_MODE, d.colourMode),
             fixedColour = prefs.getInt(KEY_FIXED_COLOUR, d.fixedColour),
+            appColours = prefs.getStringSet(KEY_APP_COLOURS, null)?.let(::decodeAppColours) ?: d.appColours,
             lightOff = enumOr(KEY_LIGHT_OFF, d.lightOff),
             ring = if (prefs.contains(KEY_RING_CX)) RingPlacement(
                 prefs.getFloat(KEY_RING_CX, 0f), prefs.getFloat(KEY_RING_CY, 0f), prefs.getFloat(KEY_RING_R, 0f)
@@ -57,8 +61,10 @@ class Prefs(context: Context) {
             putLong(KEY_PULSE_PERIOD, c.pulse.periodMs)
             putInt(KEY_PULSE_BLINKS, c.pulse.blinks)
             putLong(KEY_PULSE_PAUSE, c.pulse.pauseMs)
+            putLong(KEY_SHOW_MS, c.showMs)
             putString(KEY_COLOUR_MODE, c.colourMode.name)
             putInt(KEY_FIXED_COLOUR, c.fixedColour)
+            if (c.appColours.isNotEmpty()) putStringSet(KEY_APP_COLOURS, encodeAppColours(c.appColours)) else remove(KEY_APP_COLOURS)
             putString(KEY_LIGHT_OFF, c.lightOff.name)
             if (c.ring != null) {
                 putFloat(KEY_RING_CX, c.ring.cx); putFloat(KEY_RING_CY, c.ring.cy); putFloat(KEY_RING_R, c.ring.radius)
@@ -131,6 +137,8 @@ class Prefs(context: Context) {
         const val KEY_PULSE_PERIOD = "pulse_period"
         const val KEY_PULSE_BLINKS = "pulse_blinks"
         const val KEY_PULSE_PAUSE = "pulse_pause"
+        const val KEY_SHOW_MS = "show_ms"
+        const val KEY_APP_COLOURS = "app_colours"
         const val KEY_COLOUR_MODE = "colour_mode"
         const val KEY_FIXED_COLOUR = "fixed_colour"
         const val KEY_LIGHT_OFF = "light_off"

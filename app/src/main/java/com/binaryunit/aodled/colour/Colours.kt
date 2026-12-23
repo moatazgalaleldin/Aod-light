@@ -123,5 +123,6 @@ fun parseHex(text: String): Int? {
 
 fun hexOf(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
 
-fun displayColour(appColour: Int, cfg: LightConfig): Int =
-    if (cfg.colourMode == ColourMode.FIXED) cfg.fixedColour else appColour
+/** [chosen]: [appColour] was picked by hand for the app, so it shows even with a fixed colour. */
+fun displayColour(appColour: Int, cfg: LightConfig, chosen: Boolean = false): Int =
+    if (!chosen && cfg.colourMode == ColourMode.FIXED) cfg.fixedColour else appColour
